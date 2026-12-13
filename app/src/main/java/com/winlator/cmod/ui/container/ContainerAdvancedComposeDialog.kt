@@ -107,7 +107,8 @@ private val componentRows = listOf(
     "directshow" to "DirectShow",
     "directplay" to "DirectPlay",
     "xaudio" to "XAudio",
-    "vcrun2010" to "Visual C++ 2010"
+    "vcrun2010" to "Visual C++ 2010",
+    "wmdecoder" to "Windows Media Decoder"
 )
 
 object ContainerAdvancedComposeDialog {
