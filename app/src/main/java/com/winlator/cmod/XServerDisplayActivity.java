@@ -1185,6 +1185,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
             container.putExtra("wincomponents", wincomponents);
             containerDataChanged = true;
         }
+        // every launch, not only on a wincomponents change: containers made before the Wine 10 CLSID fix still
+        // carry the winegstreamer.dll value, and a Wine version change moves the right DLL under the same toggle
+        File systemRegFile = new File(imageFs.getRootDir(), ImageFs.WINEPREFIX + "/system.reg");
+        boolean useNative = false;
+        for(String[] item :  new KeyValueSet(wincomponents) ){
+            if("wmdecoder".equals(item[0])){
+                useNative = "1".equals(item[1]);
+                break;
+            }
+        }
+        WineUtils.setWinComponentRegistryKeys(systemRegFile, "wmdecoder", useNative,this,hasBuiltinWmDecoderDlls(imageFs));
 
         String desktopTheme = container.getDesktopTheme();
         if (!(desktopTheme + "," + xServer.screenInfo).equals(container.getExtra("desktopTheme"))) {
@@ -1222,6 +1233,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
         containerDataChanged |= WineUtils.applyStartupSelection(container, startupSelection);
         if (containerDataChanged)
             container.saveData();
+    }
+
+    private boolean hasBuiltinWmDecoderDlls(ImageFs imageFs) {
+        return new File(imageFs.getWinePath(), "lib/wine/i386-windows/wmvdecod.dll").exists()
+                && new File(imageFs.getWinePath(), "lib/wine/i386-windows/wmadmod.dll").exists();
     }
 
     private void setupXEnvironment() throws PackageManager.NameNotFoundException {
@@ -3563,7 +3579,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 Log.d("XServerDisplayActivity",
                         "Setting wincomponent " + identifier + " to " + String.valueOf(useNative));
                 WineUtils.overrideWinComponentDlls(this, container, identifier, useNative);
-                WineUtils.setWinComponentRegistryKeys(systemRegFile, identifier, useNative, this);
+                WineUtils.setWinComponentRegistryKeys(systemRegFile, identifier, useNative, this,hasBuiltinWmDecoderDlls(imageFs));
             }
 
             if (!dlls.isEmpty())
